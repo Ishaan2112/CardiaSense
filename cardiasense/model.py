@@ -5,7 +5,7 @@ from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import confusion_matrix, roc_auc_score
+from sklearn.metrics import confusion_matrix, log_loss, roc_auc_score
 from sklearn.model_selection import GridSearchCV, RepeatedStratifiedKFold, StratifiedKFold, cross_val_score, train_test_split
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.pipeline import Pipeline, make_pipeline
@@ -24,10 +24,11 @@ def pipeline(classifier):
 
 def candidates():
     folds = StratifiedKFold(5, shuffle=True, random_state=42)
-    def tuned(model, grid):
-        return GridSearchCV(pipeline(model), grid, cv=folds, scoring="roc_auc")
+    def tuned(model, grid, scoring="roc_auc"):
+        return GridSearchCV(pipeline(model), grid, cv=folds, scoring=scoring)
     return {
-        "Logistic regression": tuned(LogisticRegression(max_iter=5000), {"model__C": np.logspace(-2, 2, 15)}),
+        "Logistic regression": tuned(LogisticRegression(max_iter=5000), {"model__C": np.logspace(-2.5, 1.5, 17)},
+                                     scoring="neg_log_loss"),   # rewards accurate percentages
         "K nearest neighbours": tuned(KNeighborsClassifier(), {"model__n_neighbors": range(3, 31, 2)}),
         "Random forest": tuned(RandomForestClassifier(n_estimators=200, random_state=42),
                                {"model__max_depth": [3, 5, None], "model__min_samples_leaf": [1, 5, 15]}),
@@ -48,6 +49,7 @@ def evaluate():
             "cv_auc": round(float(auc.mean()), 3), "cv_auc_spread": round(float(auc.std()), 3),
             "test_accuracy": round(float((tp + tn) / len(y_test)), 3),
             "test_auc": round(float(roc_auc_score(y_test, search.predict_proba(x_test)[:, 1])), 3),
+            "test_log_loss": round(float(log_loss(y_test, search.predict_proba(x_test)[:, 1])), 3),
             "sick_found": f"{tp} of {tp + fn}", "healthy_flagged": f"{fp} of {fp + tn}",
         }
     return report

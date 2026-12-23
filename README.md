@@ -28,13 +28,31 @@ The raw `heart-disease.csv` is left unchanged. All repairs are in [`cardiasense/
 
 | Model | Repeated cross-validation AUC | Test accuracy | Test AUC | Sick patients found | Healthy patients wrongly flagged |
 |---|---|---|---|---|---|
-| **Logistic regression** | **0.913 ± 0.024** | **85.2%** | **0.924** | **22 of 28** | **3 of 33** |
+| **Logistic regression** | **0.915 ± 0.024** | **85.2%** | **0.926** | **23 of 28** | **4 of 33** |
 | K-nearest neighbours | 0.890 ± 0.034 | 78.7% | 0.915 | 20 of 28 | 5 of 33 |
 | Random forest | 0.909 ± 0.033 | 78.7% | 0.889 | 20 of 28 | 5 of 33 |
 
 AUC measures how well a model ranks sick patients above healthy ones (1.0 is perfect, 0.5 is guessing). The test set has only 61 patients, so one split can swing by several points. Logistic regression and random forest are close; logistic regression is used because it is also easy to explain.
 
 The notebook uses a simpler setup, so its numbers differ a little.
+
+## Optimising the model
+
+I compared nine setups on the same repeated cross-validation (5 folds, 10 repeats). Lower log loss means the percentages shown to the user are more accurate.
+
+| Setup | AUC | Log loss |
+|---|---|---|
+| Logistic regression, tuned for ranking (before) | 0.912 | 0.389 |
+| **Logistic regression, tuned for log loss (used)** | **0.913** | **0.375** |
+| Elastic net | 0.913 | 0.378 |
+| L1 penalty | 0.905 | 0.394 |
+| Support vector machine | 0.911 | 0.377 |
+| Naive Bayes | 0.903 | 0.401 |
+| Extra trees | 0.898 | 0.429 |
+| Boosted trees | 0.899 | 0.401 |
+| Blend of logistic regression, SVM and trees | 0.914 | 0.378 |
+
+The gain is in how accurate the percentages are (about 4% lower log loss). Ranking and accuracy are essentially unchanged, and more complex models did not help. With 302 patients, more data is what would improve this. Reproduce with `python -m cardiasense.experiments`.
 
 ## Run it
 
